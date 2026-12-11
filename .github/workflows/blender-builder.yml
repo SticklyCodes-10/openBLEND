@@ -8,10 +8,10 @@ on:
         required: true
         type: string
       model:
-        description: "OpenCode model in provider/model format"
+        description: "OpenCode model ID (for example: opencode/big-pickle)"
         required: true
         type: string
-        default: "openrouter/anthropic/claude-sonnet-4.5"
+        default: "opencode/big-pickle"
       asset_url:
         description: "Optional direct URL to a 3D model or ZIP archive"
         required: false
@@ -54,8 +54,23 @@ jobs:
           curl -fsSL https://opencode.ai/install | bash
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
 
-      - name: Verify OpenCode
-        run: opencode --version
+      - name: Verify OpenCode and selected model
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENBLEND_MODEL: ${{ inputs.model }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          opencode --version
+          if [[ -z "$OPENCODE_API_KEY" ]]; then
+            echo "::error::Missing OPENCODE_API_KEY repository secret. Add an OpenCode Console API key in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "Selected model: $OPENBLEND_MODEL"
+          opencode models | grep -Fx "$OPENBLEND_MODEL" || {
+            echo "::error::Model '$OPENBLEND_MODEL' is not available to this OpenCode account. Check current IDs with 'opencode models'."
+            exit 1
+          }
 
       - name: Prepare optional 3D asset
         if: ${{ inputs.asset_url != '' }}
@@ -65,18 +80,13 @@ jobs:
 
       - name: Run OpenCode
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENBLEND_PROMPT: ${{ inputs.prompt }}
           OPENBLEND_MODEL: ${{ inputs.model }}
           OPENBLEND_RENDER: ${{ inputs.render }}
         shell: bash
         run: |
           set -o pipefail
-          if [[ -z "$OPENROUTER_API_KEY" ]]; then
-            echo "::error::Missing OPENROUTER_API_KEY repository secret."
-            exit 1
-          fi
-
           mkdir -p output
           {
             printf '%s\n\n' "$OPENBLEND_PROMPT"
