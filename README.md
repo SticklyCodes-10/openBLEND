@@ -20,6 +20,10 @@ The workflow installs Blender CLI and OpenCode, safely downloads and stages an o
 
 The workflow checks that the selected model ID is known to the OpenCode CLI before starting. OpenCode-hosted free models run without adding an `OPENCODE_API_KEY` GitHub secret, though availability, rate limits, and model names can change.
 
+The workflow installs the [EL4CTEO Blender Agent Skills](https://github.com/EL4CTEO/blender-skills) into the project for OpenCode. These cover modeling, environments, materials, lighting, rigging, rendering, export, and asset QA. The skills target Blender 5.2 LTS or newer; this workflow deliberately keeps its existing Ubuntu-packaged Blender installation unchanged, so the agent must check the installed version and use compatible APIs or fallbacks.
+
+OpenCode's shell default timeout is raised to 60 minutes with `OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS`. Preview rendering remains a separate GitHub Actions step, outside OpenCode's shell tool.
+
 ## Asset handling
 
 Supported direct model extensions: `.blend`, `.fbx`, `.obj`, `.glb`, `.gltf`, `.stl`, `.usd`, `.usdz`, `.ply`, and `.dae`.
