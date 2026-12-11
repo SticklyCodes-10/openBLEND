@@ -83,23 +83,23 @@ jobs:
           set -euo pipefail
           mkdir -p output
           {
-            printf '%s\\n\\n' "$OPENBLEND_PROMPT"
-            printf '%s\\n' "Execution requirements:"
-            printf '%s\\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
-            printf '%s\\n' "- Use the installed Blender executable: $(command -v blender)"
-            printf '%s\\n' "- Save the final native .blend project inside output/ as soon as the scene is usable, before expensive renders."
-            printf '%s\\n' "- Save useful rendered previews inside output/."
-            printf '%s\\n' "- Keep downloaded source assets under assets/; do not overwrite them."
-            printf '%s\\n' "- Use Blender in background mode for scene operations."
-            printf '%s\\n' "- IMPORTANT: individual OpenCode shell commands have a short execution limit. Never wait synchronously for a long Blender render or simulation. Start long Blender jobs in the background (write logs and PID under output/), then poll their PID/log in short intervals. Keep each shell invocation under 90 seconds."
-            printf '%s\\n' "- For CPU preview renders, use Eevee when suitable; if using Cycles, use modest samples (16-32) and disable denoising because the system Blender build may not include OpenImageDenoiser."
-            printf '%s\\n' "- If a preview render fails or takes too long, keep the valid .blend file, switch to a simpler preview setup, and do not repeatedly launch expensive renders."
+            printf '%s\n\n' "$OPENBLEND_PROMPT"
+            printf '%s\n' "Execution requirements:"
+            printf '%s\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
+            printf '%s\n' "- Use the installed Blender executable: $(command -v blender)"
+            printf '%s\n' "- Save the final native .blend project inside output/ as soon as the scene is usable, before expensive renders."
+            printf '%s\n' "- Save useful rendered previews inside output/."
+            printf '%s\n' "- Keep downloaded source assets under assets/; do not overwrite them."
+            printf '%s\n' "- Use Blender in background mode for scene operations."
+            printf '%s\n' "- IMPORTANT: individual OpenCode shell commands have a short execution limit. Never wait synchronously for a long Blender render or simulation. Start long Blender jobs in the background (write logs and PID under output/), then poll their PID/log in short intervals. Keep each shell invocation under 90 seconds."
+            printf '%s\n' "- For CPU preview renders, use Eevee when suitable; if using Cycles, use modest samples (16-32) and disable denoising because the system Blender build may not include OpenImageDenoiser."
+            printf '%s\n' "- If a preview render fails or takes too long, keep the valid .blend file, switch to a simpler preview setup, and do not repeatedly launch expensive renders."
             if [[ "$OPENBLEND_RENDER" == "true" ]]; then
-              printf '%s\\n' "- Render at least one preview if the scene is renderable within the available time."
+              printf '%s\n' "- Render at least one preview if the scene is renderable within the available time."
             else
-              printf '%s\\n' "- Skip rendering unless the task requires it."
+              printf '%s\n' "- Skip rendering unless the task requires it."
             fi
-            printf '%s\\n' "- Verify the saved .blend by reopening it in Blender background mode."
+            printf '%s\n' "- Verify the saved .blend by reopening it in Blender background mode."
           } > output/task-prompt.txt
 
           opencode run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
