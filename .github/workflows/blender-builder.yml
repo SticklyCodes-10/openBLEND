@@ -63,7 +63,7 @@ jobs:
           opencode --version
           echo "Selected model: $OPENBLEND_MODEL"
           opencode models | grep -Fx "$OPENBLEND_MODEL" || {
-            echo "::error::Model '$OPENBLEND_MODEL' is not available to this OpenCode account. Check current IDs with 'opencode models'."
+            echo "::error::Model '$OPENBLEND_MODEL' is not listed by this OpenCode CLI version. Check current IDs with 'opencode models'."
             exit 1
           }
 
