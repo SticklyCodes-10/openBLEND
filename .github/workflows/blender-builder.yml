@@ -1,0 +1,112 @@
+name: AI Blender Builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Describe what OpenCode should create or change"
+        required: true
+        type: string
+      model:
+        description: "OpenCode model in provider/model format"
+        required: true
+        type: string
+        default: "openrouter/anthropic/claude-sonnet-4.5"
+      asset_url:
+        description: "Optional direct URL to a 3D model or ZIP archive"
+        required: false
+        type: string
+      render:
+        description: "Ask the agent to render a preview"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openblend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build with OpenCode + Blender
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Blender and utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes blender curl unzip
+          blender --version
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenCode
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
+      - name: Verify OpenCode
+        run: opencode --version
+
+      - name: Prepare optional 3D asset
+        if: ${{ inputs.asset_url != '' }}
+        env:
+          ASSET_URL: ${{ inputs.asset_url }}
+        run: python scripts/prepare_asset.py
+
+      - name: Run OpenCode
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENBLEND_PROMPT: ${{ inputs.prompt }}
+          OPENBLEND_MODEL: ${{ inputs.model }}
+          OPENBLEND_RENDER: ${{ inputs.render }}
+        shell: bash
+        run: |
+          if [[ -z "$OPENROUTER_API_KEY" ]]; then
+            echo "::error::Missing OPENROUTER_API_KEY repository secret."
+            exit 1
+          fi
+
+          mkdir -p output
+          {
+            printf '%s\\n\\n' "$OPENBLEND_PROMPT"
+            printf '%s\\n' "Execution requirements:"
+            printf '%s\\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
+            printf '%s\\n' "- Use the installed Blender executable: $(command -v blender)"
+            printf '%s\\n' "- Save the final native .blend project inside output/."
+            printf '%s\\n' "- Save useful rendered previews inside output/."
+            printf '%s\\n' "- Keep downloaded source assets under assets/; do not overwrite them."
+            printf '%s\\n' "- Use Blender in background mode for scene operations."
+            if [[ "$OPENBLEND_RENDER" == "true" ]]; then
+              printf '%s\\n' "- Render at least one preview if the scene is renderable."
+            else
+              printf '%s\\n' "- Skip rendering unless the task requires it."
+            fi
+            printf '%s\\n' "- Verify the saved .blend by reopening it in Blender background mode."
+          } > output/task-prompt.txt
+
+          opencode run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+
+      - name: Validate Blender outputs
+        if: always()
+        run: python scripts/validate_output.py
+
+      - name: Upload generated files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-output
+          path: |
+            output/
+            assets/ASSET_MANIFEST.md
+          if-no-files-found: warn
+          retention-days: 14
