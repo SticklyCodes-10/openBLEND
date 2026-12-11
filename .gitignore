@@ -1,0 +1,9 @@
+# Generated output and downloaded source assets
+output/
+assets/
+!assets/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
