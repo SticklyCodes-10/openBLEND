@@ -17,7 +17,7 @@ on:
         required: false
         type: string
       render:
-        description: "Ask the agent to render a preview"
+        description: "Render a preview after the scene is built"
         required: true
         type: boolean
         default: true
@@ -74,6 +74,7 @@ jobs:
         run: python scripts/prepare_asset.py
 
       - name: Run OpenCode
+        timeout-minutes: 60
         env:
           OPENBLEND_PROMPT: ${{ inputs.prompt }}
           OPENBLEND_MODEL: ${{ inputs.model }}
@@ -88,21 +89,38 @@ jobs:
             printf '%s\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
             printf '%s\n' "- Use the installed Blender executable: $(command -v blender)"
             printf '%s\n' "- Save the final native .blend project inside output/ as soon as the scene is usable, before expensive renders."
-            printf '%s\n' "- Save useful rendered previews inside output/."
             printf '%s\n' "- Keep downloaded source assets under assets/; do not overwrite them."
             printf '%s\n' "- Use Blender in background mode for scene operations."
-            printf '%s\n' "- IMPORTANT: individual OpenCode shell commands have a short execution limit. Never wait synchronously for a long Blender render or simulation. Start long Blender jobs in the background (write logs and PID under output/), then poll their PID/log in short intervals. Keep each shell invocation under 90 seconds."
-            printf '%s\n' "- For CPU preview renders, use Eevee when suitable; if using Cycles, use modest samples (16-32) and disable denoising because the system Blender build may not include OpenImageDenoiser."
-            printf '%s\n' "- If a preview render fails or takes too long, keep the valid .blend file, switch to a simpler preview setup, and do not repeatedly launch expensive renders."
+            printf '%s\n' "- Do NOT render, bake, or run long simulations yourself. A separate GitHub Actions step renders after your session, outside OpenCode shell-command timeout."
             if [[ "$OPENBLEND_RENDER" == "true" ]]; then
-              printf '%s\n' "- Render at least one preview if the scene is renderable within the available time."
+              printf '%s\n' "- The workflow renders output/preview.png after your session; do not invoke Blender rendering."
             else
-              printf '%s\n' "- Skip rendering unless the task requires it."
+              printf '%s\n' "- The workflow skips its preview-render step."
             fi
             printf '%s\n' "- Verify the saved .blend by reopening it in Blender background mode."
           } > output/task-prompt.txt
 
           opencode run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+
+      - name: Render preview outside OpenCode
+        if: ${{ inputs.render }}
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p output
+          blend_file="$(find output -type f -name '*.blend' -print -quit)"
+          if [[ -z "$blend_file" ]]; then
+            echo "::warning::No .blend file found; skipping preview render."
+            exit 0
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=30s 18m blender --background "$blend_file" --python scripts/render_preview.py 2>&1 | tee output/render.log
+          render_status=${PIPESTATUS[0]}
+          set -e
+          if [[ "$render_status" -ne 0 ]]; then
+            echo "::warning::Preview render failed or timed out (exit $render_status). The .blend project will still be uploaded."
+          fi
 
       - name: Validate Blender outputs
         if: always()
