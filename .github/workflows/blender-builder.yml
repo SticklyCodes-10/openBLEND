@@ -56,16 +56,11 @@ jobs:
 
       - name: Verify OpenCode and selected model
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENBLEND_MODEL: ${{ inputs.model }}
         shell: bash
         run: |
           set -euo pipefail
           opencode --version
-          if [[ -z "$OPENCODE_API_KEY" ]]; then
-            echo "::error::Missing OPENCODE_API_KEY repository secret. Add an OpenCode Console API key in Settings → Secrets and variables → Actions."
-            exit 1
-          fi
           echo "Selected model: $OPENBLEND_MODEL"
           opencode models | grep -Fx "$OPENBLEND_MODEL" || {
             echo "::error::Model '$OPENBLEND_MODEL' is not available to this OpenCode account. Check current IDs with 'opencode models'."
@@ -80,7 +75,6 @@ jobs:
 
       - name: Run OpenCode
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENBLEND_PROMPT: ${{ inputs.prompt }}
           OPENBLEND_MODEL: ${{ inputs.model }}
           OPENBLEND_RENDER: ${{ inputs.render }}
