@@ -14,14 +14,11 @@ The workflow installs Blender CLI and OpenCode, safely downloads and stages an o
 
 ## Setup
 
-1. Create an OpenCode Console API key from your OpenCode account.
-2. In this repository, open **Settings → Secrets and variables → Actions → New repository secret**.
-3. Add the key as `OPENCODE_API_KEY`. No OpenRouter account or key is used.
-4. Open **Actions → AI Blender Builder → Run workflow**.
-5. Enter your prompt and the exact model ID shown by `opencode models`. The default is `opencode/big-pickle`; free model availability and names can change.
-6. Optionally provide a direct HTTPS/HTTP URL to a model file or ZIP.
+1. Open **Actions → AI Blender Builder → Run workflow**. No API-key secret is required for OpenCode-hosted free models.
+2. Enter your prompt and the exact model ID shown by `opencode models`. The default is `opencode/big-pickle`; free model availability and names can change.
+3. Optionally provide a direct HTTPS/HTTP URL to a model file or ZIP.
 
-The workflow checks that the selected model is available to the authenticated OpenCode account before starting. Run `opencode models` in an authenticated OpenCode CLI environment to see current IDs. OpenCode free models are provided through its own provider and may have usage limits or changing availability.
+The workflow checks that the selected model ID is known to the OpenCode CLI before starting. OpenCode-hosted free models run without adding an `OPENCODE_API_KEY` GitHub secret, though availability, rate limits, and model names can change.
 
 ## Asset handling
 
@@ -40,7 +37,7 @@ The workflow only supports direct downloadable URLs; a web page that requires lo
 
 ## Security and costs
 
-OpenCode can execute shell commands and edit files in the checked-out workspace. Only run prompts and asset URLs you trust. The `OPENCODE_API_KEY` is available to the OpenCode process during the job; do not expose unrelated secrets to untrusted prompts. Free model usage may be rate-limited or availability may change. GitHub-hosted runners are CPU-based; large scenes and heavy rendering may need a self-hosted machine with more RAM or a GPU.
+OpenCode can execute shell commands and edit files in the checked-out workspace. Only run prompts and asset URLs you trust. No OpenCode API-key secret is passed to the agent. Free model usage may be rate-limited or availability may change. GitHub-hosted runners are CPU-based; large scenes and heavy rendering may need a self-hosted machine with more RAM or a GPU.
 
 Downloaded archives are treated as untrusted input. The asset preparer blocks local/private-network URLs, validates redirects, and limits archive size and extracted file size. Blender itself may still encounter malformed or resource-intensive model files.
 
