@@ -49,6 +49,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node.js for Blender skills installer
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Blender Agent Skills for OpenCode
+        run: npx --yes @el4cteo/blender-skills@1.4.1 --agent opencode --project .
+
       - name: Install OpenCode
         run: |
           curl -fsSL https://opencode.ai/install | bash
@@ -79,6 +87,7 @@ jobs:
           OPENBLEND_PROMPT: ${{ inputs.prompt }}
           OPENBLEND_MODEL: ${{ inputs.model }}
           OPENBLEND_RENDER: ${{ inputs.render }}
+          OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS: "3600000"
         shell: bash
         run: |
           set -euo pipefail
