@@ -108,7 +108,10 @@ jobs:
             printf '%s\n' "Execution requirements:"
             printf '%s\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
             printf '%s\n' "- Use the installed Blender executable: $(command -v blender)"
-            printf '%s\n' "- Save the final native .blend project inside output/ as soon as the scene is usable, before expensive renders."
+            printf '%s\n' "- REQUIRED: save a real, non-empty native .blend file inside output/ immediately after creating a usable base scene; use output/scene.blend or a descriptive .blend filename."
+            printf '%s\n' "- Save again to the same .blend path after every major phase. Never wait until the end for the first save, and never delete the last valid save while iterating."
+            printf '%s\n' "- If a later feature fails or time is running short, save the best working scene before stopping. A simpler valid scene is better than no .blend."
+            printf '%s\n' "- Do not finish with only scripts, notes, previews, or an unsaved in-memory scene. The .blend must physically exist in output/."
             printf '%s\n' "- Keep downloaded source assets under assets/; do not overwrite them."
             printf '%s\n' "- Use Blender in background mode for scene operations."
             printf '%s\n' "- Do NOT render, bake, or run long simulations yourself. A separate GitHub Actions step renders after your session, outside OpenCode shell-command timeout."
@@ -117,10 +120,18 @@ jobs:
             else
               printf '%s\n' "- The workflow skips its preview-render step."
             fi
-            printf '%s\n' "- Verify the saved .blend by reopening it in Blender background mode."
+            printf '%s\n' "- Before declaring completion, reopen the saved .blend with Blender in background mode and confirm it loads."
+            printf '%s\n' "- Do not claim success unless output/ contains the saved native .blend project."
           } > output/task-prompt.txt
 
           opencode run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+
+          blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
+          if [[ -z "$blend_file" ]]; then
+            echo "::error::OpenCode finished without saving a usable .blend file in output/."
+            exit 1
+          fi
+          echo "Found Blender project checkpoint: $blend_file ($(stat -c%s "$blend_file") bytes)"
 
       - name: Render preview outside OpenCode
         if: ${{ inputs.render }}
