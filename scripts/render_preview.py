@@ -13,10 +13,9 @@ output_dir.mkdir(parents=True, exist_ok=True)
 scene = bpy.context.scene
 
 if scene.camera is None:
-    print("OPENBLEND_RENDER_SKIPPED: scene has no active camera")
-    sys.exit(0)
+    print("::error::The saved Blender scene has no active camera; cannot render preview.")
+    sys.exit(1)
 
-# Prefer Eevee for a predictable CPU preview; otherwise retain the current engine.
 available_engines = {
     item.identifier
     for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
@@ -38,4 +37,10 @@ scene.render.use_file_extension = True
 
 print(f"OPENBLEND_RENDER_START: {scene.render.engine} -> {scene.render.filepath}", flush=True)
 bpy.ops.render.render(write_still=True)
-print("OPENBLEND_RENDER_OK", flush=True)
+
+preview = output_dir / "preview.png"
+if not preview.is_file() or preview.stat().st_size < 1024:
+    print("::error::Blender render completed without producing a usable output/preview.png.")
+    sys.exit(1)
+
+print(f"OPENBLEND_RENDER_OK: {preview} ({preview.stat().st_size:,} bytes)", flush=True)
