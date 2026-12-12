@@ -40,9 +40,20 @@ jobs:
 
       - name: Install Blender and utilities
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --yes blender curl unzip
+          sudo apt-get install --yes blender curl unzip xz-utils
+          BLENDER_VERSION="5.2.5"
+          BLENDER_ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          BLENDER_BASE_URL="https://download.blender.org/release/Blender5.2"
+          curl -fL --retry 3 --retry-delay 2 "${BLENDER_BASE_URL}/${BLENDER_ARCHIVE}" -o "/tmp/${BLENDER_ARCHIVE}"
+          curl -fL --retry 3 --retry-delay 2 "${BLENDER_BASE_URL}/blender-${BLENDER_VERSION}.sha256" -o "/tmp/blender-${BLENDER_VERSION}.sha256"
+          grep "${BLENDER_ARCHIVE}" "/tmp/blender-${BLENDER_VERSION}.sha256" | (cd /tmp && sha256sum --check --status)
+          sudo tar -xJf "/tmp/${BLENDER_ARCHIVE}" -C /opt
+          echo "/opt/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+          export PATH="/opt/blender-${BLENDER_VERSION}-linux-x64:$PATH"
           blender --version
+          blender --background --factory-startup --python-expr "import bpy; assert bpy.app.version >= (5, 2, 0), f'Blender 5.2+ required, got {bpy.app.version_string}'; print('OPENBLEND_BLENDER_COMPAT_OK:', bpy.app.version_string)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -55,7 +66,7 @@ jobs:
           node-version: "22"
 
       - name: Install Blender Agent Skills for OpenCode
-        run: npx --yes @el4cteo/blender-skills@1.4.1 --agent opencode --project .
+        run: npx --yes @el4cteo/blender-skills@1.4.3 --agent opencode --project .
 
       - name: Install OpenCode
         run: |
