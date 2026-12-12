@@ -127,20 +127,16 @@ jobs:
         timeout-minutes: 20
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           mkdir -p output
-          blend_file="$(find output -type f -name '*.blend' -print -quit)"
+          blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
           if [[ -z "$blend_file" ]]; then
-            echo "::warning::No .blend file found; skipping preview render."
-            exit 0
+            echo "::error::No usable .blend file found; refusing to report a successful render."
+            exit 1
           fi
-          set +e
           timeout --signal=TERM --kill-after=30s 18m blender --background "$blend_file" --python scripts/render_preview.py 2>&1 | tee output/render.log
-          render_status=${PIPESTATUS[0]}
-          set -e
-          if [[ "$render_status" -ne 0 ]]; then
-            echo "::warning::Preview render failed or timed out (exit $render_status). The .blend project will still be uploaded."
-          fi
+          test -s output/preview.png
+          echo "Preview created: $(stat -c%s output/preview.png) bytes"
 
       - name: Validate Blender outputs
         if: always()
