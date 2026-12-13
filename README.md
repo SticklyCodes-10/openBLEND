@@ -9,6 +9,7 @@ Run **Actions → AI Blender Builder → Run workflow** and provide:
 - A natural-language task prompt.
 - An OpenCode model ID (for example, `opencode/big-pickle`).
 - An optional URL to a 3D asset or ZIP archive.
+- An optional direct HTTPS URL to a visual reference image (PNG, JPEG, GIF, or WebP; up to 20 MiB).
 
 The workflow installs Blender CLI and OpenCode, safely downloads and stages an optional asset, runs OpenCode, validates generated Blender files, and uploads `output/` as a workflow artifact.
 
@@ -17,6 +18,9 @@ The workflow installs Blender CLI and OpenCode, safely downloads and stages an o
 1. Open **Actions → AI Blender Builder → Run workflow**. No API-key secret is required for OpenCode-hosted free models.
 2. Enter your prompt and the exact model ID shown by `opencode models`. The default is `opencode/big-pickle`; free model availability and names can change.
 3. Optionally provide a direct HTTPS/HTTP URL to a model file or ZIP.
+4. Optionally provide a direct HTTPS URL in **Reference image URL**. The workflow downloads it to `assets/reference_images/` and attaches it to the OpenCode request with `--file`, so an image-capable model can inspect it directly. The image is limited to 20 MiB and must be PNG, JPEG, GIF, or WebP.
+
+**Important:** choose a model that supports image input. OpenCode can attach the image, but the selected model/provider must accept image inputs. GitHub's manual workflow form accepts a URL rather than a local file upload, so use a direct image URL that does not require login, cookies, or a browser session.
 
 The workflow checks that the selected model ID is known to the OpenCode CLI before starting. OpenCode-hosted free models run without adding an `OPENCODE_API_KEY` GitHub secret, though availability, rate limits, and model names can change.
 
@@ -36,6 +40,7 @@ The workflow only supports direct downloadable URLs; a web page that requires lo
 
 - Put source project files in the repository.
 - Downloaded assets are staged under `assets/`.
+- Visual reference images are staged under `assets/reference_images/` and attached to OpenCode when provided.
 - Ask OpenCode to save final `.blend` files and renders under `output/`.
 - The run uploads `output/` even if the agent fails, to help with debugging.
 

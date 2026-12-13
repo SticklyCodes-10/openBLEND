@@ -16,6 +16,10 @@ on:
         description: "Optional direct URL to a 3D model or ZIP archive"
         required: false
         type: string
+      reference_image_url:
+        description: "Optional direct HTTPS URL to a visual reference image (PNG, JPEG, GIF, WebP; max 20 MiB)"
+        required: false
+        type: string
       render:
         description: "Render a preview after the scene is built"
         required: true
@@ -94,6 +98,12 @@ jobs:
           ASSET_URL: ${{ inputs.asset_url }}
         run: python scripts/prepare_asset.py
 
+      - name: Prepare optional visual reference image
+        if: ${{ inputs.reference_image_url != '' }}
+        env:
+          REFERENCE_IMAGE_URL: ${{ inputs.reference_image_url }}
+        run: python scripts/prepare_reference_image.py
+
       - name: Run OpenCode
         timeout-minutes: 60
         env:
@@ -115,6 +125,9 @@ jobs:
             printf '%s\n' "- If a later feature fails or time is running short, save the best working scene before stopping. A simpler valid scene is better than no .blend."
             printf '%s\n' "- Do not finish with only scripts, notes, previews, or an unsaved in-memory scene. The .blend must physically exist in output/."
             printf '%s\n' "- Keep downloaded source assets under assets/; do not overwrite them."
+            if [[ -n "${OPENBLEND_REFERENCE_IMAGE:-}" ]]; then
+              printf '%s\n' "- Use the attached visual reference image at ${OPENBLEND_REFERENCE_IMAGE} to guide composition, style, colors, proportions, and key visual details. Treat it as visual guidance, not as an asset to reproduce blindly."
+            fi
             printf '%s\n' "- Use Blender in background mode for scene operations."
             printf '%s\n' "- Do NOT render, bake, or run long simulations yourself. A separate GitHub Actions step renders after your session, outside OpenCode shell-command timeout."
             if [[ "$OPENBLEND_RENDER" == "true" ]]; then
@@ -126,7 +139,16 @@ jobs:
             printf '%s\n' "- Do not claim success unless output/ contains the saved native .blend project."
           } > output/task-prompt.txt
 
-          opencode run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+          opencode_args=(run --model "$OPENBLEND_MODEL")
+          if [[ -n "${OPENBLEND_REFERENCE_IMAGE:-}" ]]; then
+            if [[ ! -s "$OPENBLEND_REFERENCE_IMAGE" ]]; then
+              echo "::error::Configured reference image is missing or empty: $OPENBLEND_REFERENCE_IMAGE"
+              exit 1
+            fi
+            opencode_args+=(--file "$OPENBLEND_REFERENCE_IMAGE")
+            echo "Attaching visual reference image: $OPENBLEND_REFERENCE_IMAGE"
+          fi
+          "${opencode_args[@]}" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
 
           blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
           if [[ -z "$blend_file" ]]; then
