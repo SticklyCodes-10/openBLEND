@@ -100,9 +100,13 @@ jobs:
 
       - name: Prepare optional visual reference image
         if: ${{ inputs.reference_image_url != '' }}
+        continue-on-error: true
         env:
           REFERENCE_IMAGE_URL: ${{ inputs.reference_image_url }}
         run: python scripts/prepare_reference_image.py
+
+      - name: Scan all project assets
+        run: python scripts/prepare_assets.py
 
       - name: Run OpenCode
         timeout-minutes: 60
@@ -140,13 +144,12 @@ jobs:
           } > output/task-prompt.txt
 
           opencode_args=(run --model "$OPENBLEND_MODEL")
-          if [[ -n "${OPENBLEND_REFERENCE_IMAGE:-}" ]]; then
-            if [[ ! -s "$OPENBLEND_REFERENCE_IMAGE" ]]; then
-              echo "::error::Configured reference image is missing or empty: $OPENBLEND_REFERENCE_IMAGE"
-              exit 1
-            fi
-            opencode_args+=(--file "$OPENBLEND_REFERENCE_IMAGE")
-            echo "Attaching visual reference image: $OPENBLEND_REFERENCE_IMAGE"
+          if [[ -f .openblend_image_files.txt ]]; then
+            while IFS= read -r image_file; do
+              [[ -n "$image_file" && -s "$image_file" ]] || continue
+              opencode_args+=(--file "$image_file")
+              echo "Attaching asset image: $image_file"
+            done < .openblend_image_files.txt
           fi
           "${opencode_args[@]}" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
 

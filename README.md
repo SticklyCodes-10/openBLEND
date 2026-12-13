@@ -11,7 +11,7 @@ Run **Actions → AI Blender Builder → Run workflow** and provide:
 - An optional URL to a 3D asset or ZIP archive.
 - An optional direct HTTPS URL to a visual reference image (PNG, JPEG, GIF, or WebP; up to 20 MiB).
 
-The workflow installs Blender CLI and OpenCode, safely downloads and stages an optional asset, runs OpenCode, validates generated Blender files, and uploads `output/` as a workflow artifact.
+The workflow installs Blender CLI and OpenCode, safely downloads and stages an optional asset, scans the entire `assets/` directory, gives OpenCode an inventory of every asset, attaches supported images for visual understanding, validates generated Blender files, and uploads `output/` as a workflow artifact.
 
 ## Setup
 
@@ -34,13 +34,16 @@ Supported direct model extensions: `.blend`, `.fbx`, `.obj`, `.glb`, `.gltf`, `.
 
 ZIP files are extracted to `assets/<archive-name>/`. Extraction rejects path traversal and symlinks, and downloads/extraction are size-limited. The asset inventory is written to `assets/ASSET_MANIFEST.md` for OpenCode to inspect.
 
-The workflow only supports direct downloadable URLs; a web page that requires login, cookies, JavaScript, or a manual download is not a direct asset URL.
+The workflow automatically scans every file under `assets/` on each run, including nested folders. It creates/refreshes `assets/ASSET_MANIFEST.md` with the complete inventory and attaches supported image files to OpenCode (subject to per-image and total attachment limits). Other files remain available in the checked-out workspace for OpenCode to inspect and import. The optional URL inputs remain available for extra downloads; a URL failure does not block use of files already committed under `assets/`.
+
+The asset scanner recognizes common image, texture, 3D model, archive, audio, document, font, and data formats. OpenCode should import relevant 3D assets into Blender and use relevant textures/documents based on the task prompt; it must not blindly import unrelated files or modify the source assets.
 
 ## Project conventions
 
 - Put source project files in the repository.
 - Downloaded assets are staged under `assets/`.
-- Visual reference images are staged under `assets/reference_images/` and attached to OpenCode when provided.
+- Put any number of references, textures, models, documents, audio, and other source files anywhere under `assets/`; nested folders are scanned automatically.
+- Supported image files in `assets/` are attached to OpenCode as visual context; other assets remain available at their paths and are listed in `assets/ASSET_MANIFEST.md`.
 - Ask OpenCode to save final `.blend` files and renders under `output/`.
 - The run uploads `output/` even if the agent fails, to help with debugging.
 
