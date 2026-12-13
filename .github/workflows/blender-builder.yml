@@ -42,7 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --yes blender curl unzip xz-utils
+          # Blender's bundled EEVEE backend needs EGL/OpenGL runtime libraries on
+          # headless Linux runners. Mesa provides a software-rendering fallback.
+          sudo apt-get install --yes blender curl unzip xz-utils libegl1 libegl-mesa0 libgl1 libgles2
           BLENDER_VERSION="5.2.5"
           BLENDER_ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
           BLENDER_BASE_URL="https://download.blender.org/release/Blender5.2"
@@ -139,6 +141,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Prefer Mesa software rendering when EEVEE is needed; the preview
+          # script uses CPU Cycles by default to avoid EGL initialization.
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
           mkdir -p output
           blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
           if [[ -z "$blend_file" ]]; then
