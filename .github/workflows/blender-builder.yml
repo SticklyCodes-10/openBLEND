@@ -151,7 +151,7 @@ jobs:
               echo "Attaching asset image: $image_file"
             done < .openblend_image_files.txt
           fi
-          "${opencode_args[@]}" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+          opencode "${opencode_args[@]}" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
 
           blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
           if [[ -z "$blend_file" ]]; then
