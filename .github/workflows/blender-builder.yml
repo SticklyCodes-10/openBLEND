@@ -147,7 +147,7 @@ jobs:
           if [[ -f .openblend_image_files.txt ]]; then
             while IFS= read -r image_file; do
               [[ -n "$image_file" && -s "$image_file" ]] || continue
-              opencode_args+=(--file "$image_file")
+              opencode_args+=("--file=$image_file")
               echo "Attaching asset image: $image_file"
             done < .openblend_image_files.txt
           fi
