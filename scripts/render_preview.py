@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Render a bounded preview of the saved .blend outside the OpenCode session."""
+"""Render a bounded preview of the saved .blend outside the OpenCode session.
+
+GitHub-hosted runners are headless and may not expose an EGL-capable GPU.
+Prefer Cycles on the CPU so preview generation does not initialize EEVEE's
+EGL/OpenGL context. The workflow also installs Mesa/EGL libraries for scenes
+or Blender builds that require them.
+"""
 
 from __future__ import annotations
 
@@ -20,13 +26,20 @@ available_engines = {
     item.identifier
     for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
 }
-if "BLENDER_EEVEE_NEXT" in available_engines:
+
+if "CYCLES" in available_engines:
+    # Explicit CPU rendering avoids EEVEE/EGL initialization on headless CI.
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = max(1, min(scene.cycles.samples or 16, 16))
+    scene.cycles.use_denoising = False
+elif "BLENDER_EEVEE_NEXT" in available_engines:
     scene.render.engine = "BLENDER_EEVEE_NEXT"
 elif "BLENDER_EEVEE" in available_engines:
     scene.render.engine = "BLENDER_EEVEE"
-elif scene.render.engine == "CYCLES":
-    scene.cycles.samples = min(scene.cycles.samples, 24)
-    scene.cycles.use_denoising = False
+else:
+    print("::error::No supported Blender render engine is available.")
+    sys.exit(1)
 
 scene.render.resolution_x = min(scene.render.resolution_x or 1280, 1280)
 scene.render.resolution_y = min(scene.render.resolution_y or 720, 720)
