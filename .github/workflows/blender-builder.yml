@@ -110,7 +110,6 @@ jobs:
           OPENBLEND_PROMPT: ${{ inputs.prompt }}
           OPENBLEND_MODEL: ${{ inputs.model }}
           OPENBLEND_RENDER: ${{ inputs.render }}
-          OPENBLEND_REFERENCE_IMAGE: ${{ env.OPENBLEND_REFERENCE_IMAGE }}
           OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS: "3600000"
         shell: bash
         run: |
