@@ -122,16 +122,16 @@ jobs:
           {
             printf '%s\n\n' "$OPENBLEND_PROMPT"
             printf '%s\n' "Execution requirements:"
-            printf '%s\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md if present."
+            printf '%s\n' "- Read AGENTS.md and assets/ASSET_MANIFEST.md before creating anything."
+            printf '%s\n' "- The assets/ directory is the complete source library for this task. Inspect its manifest and use all relevant files; do not assume there is only one reference image."
+            printf '%s\n' "- Use attached images as visual references. Import or link relevant 3D models from assets/ and use relevant textures, documents, audio, and other source files where appropriate. Preserve originals; never overwrite files in assets/."
             printf '%s\n' "- Use the installed Blender executable: $(command -v blender)"
             printf '%s\n' "- REQUIRED: save a real, non-empty native .blend file inside output/ immediately after creating a usable base scene; use output/scene.blend or a descriptive .blend filename."
             printf '%s\n' "- Save again to the same .blend path after every major phase. Never wait until the end for the first save, and never delete the last valid save while iterating."
             printf '%s\n' "- If a later feature fails or time is running short, save the best working scene before stopping. A simpler valid scene is better than no .blend."
             printf '%s\n' "- Do not finish with only scripts, notes, previews, or an unsaved in-memory scene. The .blend must physically exist in output/."
             printf '%s\n' "- Keep downloaded source assets under assets/; do not overwrite them."
-            if [[ -n "${OPENBLEND_REFERENCE_IMAGE:-}" ]]; then
-              printf '%s\n' "- Use the attached visual reference image at ${OPENBLEND_REFERENCE_IMAGE} to guide composition, style, colors, proportions, and key visual details. Treat it as visual guidance, not as an asset to reproduce blindly."
-            fi
+            printf '%s\n' "- The complete asset inventory is in assets/ASSET_MANIFEST.md. Image attachments are listed in .openblend_image_files.txt; inspect all attached images and all other relevant assets before modeling."
             printf '%s\n' "- Use Blender in background mode for scene operations."
             printf '%s\n' "- Do NOT render, bake, or run long simulations yourself. A separate GitHub Actions step renders after your session, outside OpenCode shell-command timeout."
             if [[ "$OPENBLEND_RENDER" == "true" ]]; then
