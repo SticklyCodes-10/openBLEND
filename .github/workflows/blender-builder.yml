@@ -143,15 +143,17 @@ jobs:
             printf '%s\n' "- Do not claim success unless output/ contains the saved native .blend project."
           } > output/task-prompt.txt
 
-          opencode_args=(run --model "$OPENBLEND_MODEL")
+          # OpenCode's --file option is an array and can greedily consume a
+          # trailing positional prompt. Put the prompt in argv BEFORE attachments.
+          opencode_args=(run --model "$OPENBLEND_MODEL" "$(cat output/task-prompt.txt)")
           if [[ -f .openblend_image_files.txt ]]; then
             while IFS= read -r image_file; do
               [[ -n "$image_file" && -s "$image_file" ]] || continue
-              opencode_args+=("--file=$image_file")
+              opencode_args+=(--file "$image_file")
               echo "Attaching asset image: $image_file"
             done < .openblend_image_files.txt
           fi
-          opencode "${opencode_args[@]}" "$(cat output/task-prompt.txt)" 2>&1 | tee output/opencode.log
+          opencode "${opencode_args[@]}" 2>&1 | tee output/opencode.log
 
           blend_file="$(find output -type f -name '*.blend' -size +1k -print -quit)"
           if [[ -z "$blend_file" ]]; then
